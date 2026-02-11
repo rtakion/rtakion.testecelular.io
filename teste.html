@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Teste Bipagem</title>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+</head>
+<body>
+  <h2>Teste Leitura Código de Barras</h2>
+  <div id="reader" style="width:100%; max-width:400px;"></div>
+  <p>Último lido: <strong id="ultimo">-</strong></p>
+  <textarea id="memo" rows="8" style="width:100%; max-width:400px;"
+    placeholder="Códigos bipados aparecerão aqui..."></textarea>
+  <br>
+  <button id="btnParar">Parar</button>
+  <button id="btnIniciar">Iniciar</button>
+
+  <script>
+    let scanner = null;
+    const memo = document.getElementById('memo');
+    const ultimo = document.getElementById('ultimo');
+    let ultimoCodigo = '';
+    let ultimoTempo = 0;
+    const DEBOUNCE_MS = 1500; // ignora mesmo código por 1,5s
+
+    function onScanSuccess(decodedText) {
+      const now = Date.now();
+      if (decodedText === ultimoCodigo && (now - ultimoTempo) < DEBOUNCE_MS)
+        return; // evita repetição
+      ultimoCodigo = decodedText;
+      ultimoTempo = now;
+
+      ultimo.textContent = decodedText;
+      memo.value += decodedText + '\n';
+      memo.scrollTop = memo.scrollHeight;
+    }
+
+    function iniciar() {
+      if (scanner?.isScanning()) return;
+      scanner = new Html5Qrcode('reader');
+      scanner.start(
+        { facingMode: 'environment' }, // câmera traseira no celular
+        { fps: 5 },
+        onScanSuccess,
+        () => {}
+      ).then(() => console.log('Câmera ok')).catch(e => alert('Erro: ' + e));
+    }
+
+    function parar() {
+      scanner?.stop().then(() => console.log('Parou')).catch(() => {});
+    }
+
+    document.getElementById('btnIniciar').onclick = iniciar;
+    document.getElementById('btnParar').onclick = parar;
+
+    iniciar(); // inicia ao carregar
+  </script>
+</body>
+</html>
